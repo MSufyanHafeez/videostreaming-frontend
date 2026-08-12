@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Music2, UserPlus, Check } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Music2, UserPlus, Check, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -34,7 +34,22 @@ function ReelItem({ post, isMuted, toggleMute, onOpenComments, currentUser }) {
   const [isLiked, setIsLiked] = useState(post.likes?.includes(currentUser?.id || currentUser?._id));
   const [likesCount, setLikesCount] = useState(post.likes?.length || 0);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [userRating, setUserRating] = useState(
+    post.ratings?.find((r) => (r.user?._id || r.user) === (currentUser?.id || currentUser?._id))?.score || 0
+  );
+  const [ratingAverage, setRatingAverage] = useState(post.ratingAverage || 0);
   const videoRef = useRef(null);
+
+  const handleRate = async (score) => {
+    setUserRating(score);
+    try {
+      const res = await API.post(`/posts/${post._id || post.id}/rate`, { score });
+      if (res.data) {
+        setRatingAverage(res.data.ratingAverage);
+      }
+    } catch (err) {}
+  };
 
   const handleLike = async () => {
     const nextState = !isLiked;
@@ -122,15 +137,37 @@ function ReelItem({ post, isMuted, toggleMute, onOpenComments, currentUser }) {
           <span className="text-xs font-bold text-white shadow-sm">{post.commentsCount || 0}</span>
         </button>
 
+        {/* Rating */}
+        <div className="flex flex-col items-center space-y-1">
+          <button
+            onClick={() => handleRate(userRating === 5 ? 4 : 5)}
+            className="p-3 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 transition-all text-amber-400"
+            title="Rate video"
+          >
+            <Star className={`w-6 h-6 ${userRating > 0 ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
+          </button>
+          <span className="text-[10px] font-bold text-amber-400">{ratingAverage > 0 ? ratingAverage : 'Rate'}</span>
+        </div>
+
         {/* Share */}
-        <button
-          onClick={() => {
-            navigator.clipboard.writeText(window.location.origin + `/posts/${post._id || post.id}`);
-          }}
-          className="p-3 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 text-white transition-all"
-        >
-          <Share2 className="w-6 h-6" />
-        </button>
+        <div className="relative">
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(window.location.origin + `/posts/${post._id || post.id}`);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="p-3 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 text-white transition-all"
+            title="Share video link"
+          >
+            <Share2 className="w-6 h-6" />
+          </button>
+          {copied && (
+            <span className="absolute -top-7 right-0 bg-emerald-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap shadow-lg">
+              Copied!
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Reel Bottom Meta (Caption, Audio title, Creator username) */}

@@ -46,6 +46,21 @@ export default function ProfilePage({ onOpenComments }) {
   };
 
   const isOwnProfile = !username || username === currentUser?.username;
+  const { updateRole } = useAuth();
+  const [switching, setSwitching] = useState(false);
+
+  const handleRoleSwitch = async () => {
+    const nextRole = (profileUser?.role || currentUser?.role) === 'creator' ? 'consumer' : 'creator';
+    setSwitching(true);
+    try {
+      const res = await updateRole(nextRole);
+      setProfileUser((prev) => (prev ? { ...prev, role: res.role } : prev));
+    } catch (err) {
+      alert('Failed to switch account role');
+    } finally {
+      setSwitching(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -58,6 +73,7 @@ export default function ProfilePage({ onOpenComments }) {
   const avatar = profileUser?.avatar || currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
   const name = profileUser?.name || profileUser?.username || currentUser?.username;
   const bio = profileUser?.bio || 'Digital creator | VibeStream member';
+  const currentRole = profileUser?.role || currentUser?.role || 'consumer';
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-20">
@@ -76,16 +92,38 @@ export default function ProfilePage({ onOpenComments }) {
         <div className="flex-1 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-extrabold text-slate-100">{name}</h1>
+              <div className="flex items-center space-x-2 justify-center md:justify-start">
+                <h1 className="text-2xl font-extrabold text-slate-100">{name}</h1>
+                <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${
+                  currentRole === 'creator'
+                    ? 'bg-brand-purple/20 text-brand-purple border-brand-purple/40 shadow-sm shadow-brand-purple/20'
+                    : 'bg-brand-pink/10 text-brand-pink border-brand-pink/30'
+                }`}>
+                  {currentRole === 'creator' ? '🎬 Creator' : '👁️ Consumer'}
+                </span>
+              </div>
               <p className="text-sm font-semibold text-brand-pink">@{profileUser?.username || username}</p>
             </div>
 
             {/* Action Buttons */}
             {isOwnProfile ? (
-              <button className="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors flex items-center justify-center space-x-1.5 self-center sm:self-auto">
-                <Settings className="w-4 h-4 text-slate-400" />
-                <span>Edit Profile</span>
-              </button>
+              <div className="flex items-center space-x-2 self-center sm:self-auto">
+                <button
+                  onClick={handleRoleSwitch}
+                  disabled={switching}
+                  className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all border shadow-sm ${
+                    currentRole === 'consumer'
+                      ? 'bg-gradient-to-r from-brand-purple to-brand-pink text-white border-transparent shadow-brand-purple/20 hover:opacity-90'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                  }`}
+                >
+                  {switching
+                    ? 'Updating...'
+                    : currentRole === 'consumer'
+                    ? '⚡ Switch to Creator'
+                    : 'Switch to Consumer'}
+                </button>
+              </div>
             ) : (
               <button
                 onClick={handleFollowToggle}

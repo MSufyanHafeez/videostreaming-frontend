@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Flame, Mail, Lock, User, UserCheck, ArrowRight } from 'lucide-react';
+import { Flame, Mail, Lock, User, UserCheck, ArrowRight, Eye, Video } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function RegisterPage() {
@@ -8,6 +8,7 @@ export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('consumer');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -18,7 +19,7 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      await register(username, email, password, name);
+      await register(username, email, password, name, role);
       navigate('/');
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Try again.');
@@ -36,7 +37,7 @@ export default function RegisterPage() {
             <Flame className="w-8 h-8 text-white fill-white/20" />
           </div>
           <h2 className="text-2xl font-extrabold text-slate-100 tracking-tight">Create Account</h2>
-          <p className="text-xs text-slate-400">Join VibeStream & share your visual stories</p>
+          <p className="text-xs text-slate-400">Join VibeStream & stream your favorite content</p>
         </div>
 
         {error && (
@@ -46,6 +47,49 @@ export default function RegisterPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Account Role Selection */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-300">Choose Account Type</label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setRole('consumer')}
+                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                  role === 'consumer'
+                    ? 'border-brand-pink bg-brand-pink/10 shadow-lg shadow-brand-pink/10 text-slate-100'
+                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <Eye className={`w-5 h-5 ${role === 'consumer' ? 'text-brand-pink' : 'text-slate-500'}`} />
+                  {role === 'consumer' && <span className="w-2 h-2 rounded-full bg-brand-pink"></span>}
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-100">Consumer</div>
+                  <div className="text-[10px] text-slate-400 leading-tight">Watch, rate, comment & share</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRole('creator')}
+                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                  role === 'creator'
+                    ? 'border-brand-purple bg-brand-purple/10 shadow-lg shadow-brand-purple/10 text-slate-100'
+                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <Video className={`w-5 h-5 ${role === 'creator' ? 'text-brand-purple' : 'text-slate-500'}`} />
+                  {role === 'creator' && <span className="w-2 h-2 rounded-full bg-brand-purple"></span>}
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-100">Creator</div>
+                  <div className="text-[10px] text-slate-400 leading-tight">Post videos & photos to cloud</div>
+                </div>
+              </button>
+            </div>
+          </div>
           {/* Username */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-300">Username</label>

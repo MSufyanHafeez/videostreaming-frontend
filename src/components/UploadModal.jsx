@@ -1,18 +1,34 @@
 import React, { useState, useRef } from 'react';
-import { X, UploadCloud, Film, Image as ImageIcon, Sparkles, Tag, CheckCircle2 } from 'lucide-react';
+import { X, UploadCloud, Film, Image as ImageIcon, Sparkles, Tag, CheckCircle2, Video, ShieldAlert } from 'lucide-react';
 import API from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 export default function UploadModal({ isOpen, onClose, onPostCreated }) {
+  const { user, updateRole } = useAuth();
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [mediaType, setMediaType] = useState('image');
   const [caption, setCaption] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const fileInputRef = useRef(null);
 
   if (!isOpen) return null;
+
+  const isConsumer = user && user.role === 'consumer';
+
+  const handleSwitchToCreator = async () => {
+    setSwitchingRole(true);
+    try {
+      await updateRole('creator');
+    } catch (err) {
+      alert('Failed to upgrade account to Creator.');
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -92,7 +108,32 @@ export default function UploadModal({ isOpen, onClose, onPostCreated }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        {isConsumer ? (
+          <div className="p-8 text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-3xl bg-brand-purple/20 border border-brand-purple/40 flex items-center justify-center text-brand-purple shadow-xl shadow-brand-purple/20">
+              <Video className="w-8 h-8" />
+            </div>
+            <div className="space-y-2 max-w-md mx-auto">
+              <h4 className="text-xl font-bold text-slate-100">Creator Account Required</h4>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                You are currently on a <span className="text-brand-pink font-semibold">Consumer Account</span>. Consumers can view, rate, comment, like, and share photos & videos.
+              </p>
+              <p className="text-xs text-slate-300 font-medium">
+                Upgrade to a <span className="text-brand-purple font-bold">Creator Account</span> to upload photos & videos directly to Azure Blob Storage!
+              </p>
+            </div>
+
+            <button
+              onClick={handleSwitchToCreator}
+              disabled={switchingRole}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-purple via-brand-pink to-brand-cyan text-white font-bold text-sm shadow-xl shadow-brand-purple/20 hover:opacity-95 transition-all flex items-center justify-center space-x-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{switchingRole ? 'Upgrading Account...' : 'Upgrade to Creator Account Now'}</span>
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {/* File Upload Zone */}
           {!previewUrl ? (
             <div
@@ -171,6 +212,7 @@ export default function UploadModal({ isOpen, onClose, onPostCreated }) {
             {loading ? 'Uploading post...' : 'Share Post'}
           </button>
         </form>
+        )}
       </div>
     </div>
   );

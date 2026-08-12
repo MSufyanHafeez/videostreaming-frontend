@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share2, Bookmark, Volume2, VolumeX, Play, Pause, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, Volume2, VolumeX, Play, Pause, MoreHorizontal, Trash2, Star, BadgeCheck } from 'lucide-react';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getSocket } from '../services/socket';
@@ -10,11 +10,30 @@ export default function PostCard({ post, onOpenComments, onDeletePost }) {
   const [likes, setLikes] = useState(post.likes || []);
   const [isLiked, setIsLiked] = useState(post.likes?.includes(user?.id || user?._id));
   const [likesCount, setLikesCount] = useState(post.likes?.length || 0);
+  const [ratingAverage, setRatingAverage] = useState(post.ratingAverage || 0);
+  const [ratingCount, setRatingCount] = useState(post.ratingCount || 0);
+  const [userRating, setUserRating] = useState(
+    post.ratings?.find((r) => (r.user?._id || r.user) === (user?.id || user?._id))?.score || 0
+  );
+  const [hoverRating, setHoverRating] = useState(0);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
   const [copied, setCopied] = useState(false);
   const videoRef = useRef(null);
+
+  const handleRate = async (score) => {
+    setUserRating(score);
+    try {
+      const res = await API.post(`/posts/${post._id || post.id}/rate`, { score });
+      if (res.data) {
+        setRatingAverage(res.data.ratingAverage);
+        setRatingCount(res.data.ratingCount);
+      }
+    } catch (err) {
+      console.error('Failed to submit rating:', err.message);
+    }
+  };
 
   const handleLike = async () => {
     const nextState = !isLiked;
@@ -87,9 +106,16 @@ export default function PostCard({ post, onOpenComments, onDeletePost }) {
             className="w-10 h-10 rounded-full object-cover ring-2 ring-brand-pink/50 group-hover:ring-brand-pink transition-all"
           />
           <div>
-            <h4 className="text-sm font-bold text-slate-100 group-hover:text-brand-pink transition-colors leading-tight">
-              {authorName}
-            </h4>
+            <div className="flex items-center space-x-1.5">
+              <h4 className="text-sm font-bold text-slate-100 group-hover:text-brand-pink transition-colors leading-tight">
+                {authorName}
+              </h4>
+              {post.author?.role === 'creator' && (
+                <span className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-brand-purple/20 text-brand-purple border border-brand-purple/30">
+                  <BadgeCheck className="w-3 h-3 mr-0.5 fill-brand-purple/30" /> Creator
+                </span>
+              )}
+            </div>
             <p className="text-[11px] text-slate-400">@{authorUsername}</p>
           </div>
         </Link>
@@ -197,6 +223,35 @@ export default function PostCard({ post, onOpenComments, onDeletePost }) {
           <button className="text-slate-400 hover:text-amber-400 transition-colors">
             <Bookmark className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* Star Rating Section (1 to 5 stars) */}
+        <div className="flex items-center justify-between py-1.5 px-3 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+          <div className="flex items-center space-x-1">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onMouseEnter={() => setHoverRating(star)}
+                onMouseLeave={() => setHoverRating(0)}
+                onClick={() => handleRate(star)}
+                className="p-1 focus:outline-none transition-transform hover:scale-125"
+                title={`Rate ${star} star${star > 1 ? 's' : ''}`}
+              >
+                <Star
+                  className={`w-4 h-4 transition-colors ${
+                    (hoverRating || userRating) >= star
+                      ? 'text-amber-400 fill-amber-400'
+                      : 'text-slate-600'
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+          <div className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
+            <span className="text-amber-400 font-bold">{ratingAverage > 0 ? ratingAverage : 'New'}</span>
+            <span>({ratingCount} {ratingCount === 1 ? 'rating' : 'ratings'})</span>
+          </div>
         </div>
 
         {/* Caption & Hashtags */}

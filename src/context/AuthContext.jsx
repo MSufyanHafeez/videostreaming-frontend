@@ -47,13 +47,24 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
-  const register = async (username, email, password, name) => {
-    const res = await API.post('/auth/register', { username, email, password, name });
+  const register = async (username, email, password, name, role = 'consumer') => {
+    const res = await API.post('/auth/register', { username, email, password, name, role });
     const { token: newToken, user: userData } = res.data;
     localStorage.setItem('vibestream_token', newToken);
     setToken(newToken);
     setUser(userData);
     return userData;
+  };
+
+  const updateRole = async (newRole) => {
+    try {
+      const res = await API.put('/users/role', { role: newRole });
+      setUser(prev => (prev ? { ...prev, role: res.data.role } : prev));
+      return res.data;
+    } catch (err) {
+      console.error('Failed to update user role:', err.message);
+      throw err;
+    }
   };
 
   const logout = () => {
@@ -63,7 +74,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, isAuthenticated: Boolean(token) }}>
+    <AuthContext.Provider value={{ user, setUser, token, loading, login, register, updateRole, logout, isAuthenticated: Boolean(token) }}>
       {children}
     </AuthContext.Provider>
   );
